@@ -38,8 +38,11 @@ one, the quick flow uses US/English request settings. Each unique cleaned
 URL has one attempt;
 the batch and attempt rows are preserved as history. The worker queries
 `site:<URL>` through Serper without fetching the submitted URL. A matching
-organic URL is "found"; absence is "not confirmed" because `site:` results are
+organic URL is a positive indexing signal; absence is "not confirmed" because `site:` results are
 not an exhaustive index inventory. Provider errors are inconclusive.
+In local development, submission starts a separate paced process for the
+confirmed batch; local processes serialize to avoid overlapping paid requests.
+Production dispatches through Celery and Redis.
 Search Console batches use an administrator-approved property grant for one
 project or account and a deployment-owned read-only service account. The grant and URL
 scope are checked before queuing. Google credentials are never stored in the

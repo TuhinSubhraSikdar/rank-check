@@ -35,3 +35,11 @@
 - Added a quick Serper `site:` check requiring only URLs. It uses US/English
   search settings, omits city targeting, and labels absent matches as not found
   in the returned search results.
+- Made URL site-search reports show the exact Google query and a direct search
+  link. Exact organic matches are labeled as indexing signals; unmatched URLs
+  remain unconfirmed. Added regression coverage for bare-domain versus `www`
+  results and Google Search Console promotions.
+- Recognize an explicit zero-result Serper response when its organic list is
+  absent, while keeping other malformed responses inconclusive.
+- Start confirmed URL index batches automatically in a paced local background
+  process during development, and refresh pending reports automatically.

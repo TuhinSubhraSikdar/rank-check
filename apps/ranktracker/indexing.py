@@ -254,7 +254,7 @@ def execute_index_check(*, check_id, provider):
         check.save(update_fields=("status", "updated_at"))
     batch = check.batch
     language = batch.project.default_language if batch.project_id else (batch.location.language_code if batch.location else "en")
-    result = provider.search(keyword=f"site:{check.url}", location=batch.location, language=language, device="DEFAULT", depth=10)
+    result = provider.search(keyword=check.site_query, location=batch.location, language=language, device="DEFAULT", depth=10)
     with transaction.atomic():
         check = IndexCheck.objects.select_for_update().get(pk=check_id)
         metadata = result.request_metadata

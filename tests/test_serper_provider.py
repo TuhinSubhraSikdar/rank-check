@@ -59,6 +59,23 @@ def test_serper_site_search_without_location_uses_us_english_defaults():
     ).status == SearchStatus.TIMEOUT
 
 
+def test_serper_explicit_zero_results_without_organic_list():
+    session = Mock()
+    session.post.return_value = response(payload={"searchInformation": {"totalResults": "0"}})
+    provider = SerperProvider(api_key="secret", session=session)
+    result = provider.search(
+        keyword="site:https://www.example.com/", location=None,
+        language="en", device="DEFAULT", depth=10,
+    )
+    assert result.status == SearchStatus.INCOMPLETE
+    assert result.organic_results == ()
+    session.post.return_value = response(payload={"searchInformation": {"totalResults": "unknown"}})
+    assert provider.search(
+        keyword="site:https://www.example.com/", location=None,
+        language="en", device="DEFAULT", depth=10,
+    ).status == SearchStatus.INVALID_RESPONSE
+
+
 def test_serper_incomplete_and_invalid_response(location):
     session = Mock()
     session.post.return_value = response(payload={"organic": [{"position": 1, "link": "https://a.example"}, {"position": 3, "link": "https://c.example"}]})

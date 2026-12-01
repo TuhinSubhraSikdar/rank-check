@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -97,12 +100,25 @@ def index_batches(request):
     return render(request, "ranktracker/index_batches.html", {"title": "URL index checks", "batches": batches})
 
 
-def _dispatch_index_batch(request):
-    if not getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
+def _dispatch_index_batch(request, batch):
+    if getattr(settings, "LOCAL_INDEX_BACKGROUND_WORKER", False):
+        try:
+            subprocess.Popen(
+                [sys.executable, str(settings.BASE_DIR / "manage.py"), "run_pending_index_checks", "--batch", str(batch.pk)],
+                cwd=settings.BASE_DIR,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                start_new_session=True,
+            )
+        except OSError:
+            messages.error(request, "The local URL check worker could not start. The batch is still pending.")
+    elif not getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
         try:
             dispatch_pending_index_checks.delay()
         except Exception:
-            messages.warning(request, "Batch saved, but the task broker is unavailable. Run the local processing command shown on the report page.")
+            messages.error(request, "The task broker is unavailable. The batch is still pending; contact the administrator.")
 
 
 @login_required
@@ -114,7 +130,7 @@ def quick_index_create(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
-            _dispatch_index_batch(request)
+            _dispatch_index_batch(request, batch)
             return redirect("ranktracker:index_batch", batch_id=batch.id)
     return render(request, "ranktracker/index_quick.html", {"title": "Quick URL search check", "form": form})
 
@@ -131,7 +147,7 @@ def index_batch_create(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
-            _dispatch_index_batch(request)
+            _dispatch_index_batch(request, batch)
             return redirect("ranktracker:index_batch", batch_id=batch.id)
     return render(request, "ranktracker/index_form.html", {"title": "Check URLs", "form": form})
 

@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -109,6 +111,14 @@ class IndexCheck(TimestampedModel):
     request_identifier = models.UUIDField(null=True, blank=True, unique=True)
     error_message = models.CharField(max_length=500, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def site_query(self):
+        return f"site:{self.url}"
+
+    @property
+    def google_search_url(self):
+        return f"https://www.google.com/search?{urlencode({'q': self.site_query})}"
 
     class Meta:
         ordering = ("url",)

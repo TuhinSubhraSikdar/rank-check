@@ -8,8 +8,12 @@ sent. The app compares the returned organic links against each exact cleaned
 URL and keeps the result in an owner-only batch report. It never fetches the
 submitted page directly.
 
-The report uses **Found in search** when the exact URL appears and **Not found
-in search** when it does not appear in the returned results. The second outcome
+The report uses **Indexed signal: exact URL found** when the exact URL appears
+in organic results and **Not found in site search (indexing unconfirmed)** when
+it does not. The report displays the exact query and links to the equivalent
+Google search. Promotions such as "Try Google Search Console" do not count as
+organic matches. `https://example.com/` and `https://www.example.com/` are
+checked separately. The second outcome
 does **not** prove that the URL is absent from Google's index; [Google says a
 `site:` search may omit indexed URLs](https://developers.google.com/search/docs/monitor-debug/search-operators/all-search-site).
 Provider errors
@@ -17,10 +21,14 @@ and timeouts are shown separately. For Google's reported indexed-version
 status, use the separate [Search Console inspection](SEARCH_CONSOLE_INDEXING.md)
 with an approved property.
 
+An explicit zero-result Serper response is treated as no organic match even if
+the provider omits the organic list. Other malformed responses remain
+inconclusive.
+
 Serper checks consume one provider request per unique URL and count toward the
-user's monthly Serper quota. Confirmation queues work for Celery. If no worker
-is available, the report shows a local command that processes only the already
-confirmed batch. Existing project-based checks still use the project's default
+user's monthly Serper quota. In development, confirmation starts a local
+background worker and the report refreshes while it runs. Production queues
+work for Celery. Existing project-based checks still use the project's default
 location; the advanced form also permits an optional owned location for a
 standalone Serper check.
 

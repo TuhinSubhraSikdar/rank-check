@@ -15,7 +15,10 @@ retried automatically.
 
 URL index batches use `dispatch_pending_index_checks` and `run_index_check`.
 The task selects either the Serper site-search adapter or Search Console URL
-Inspection from the immutable batch method. Without Redis, run
-`.venv/bin/python manage.py run_pending_index_checks --batch ID` after
-confirming the batch; this command checks the relevant provider configuration
-before processing any pending attempt.
+Inspection from the immutable batch method. In development, confirming a URL
+batch starts a separate local subprocess to process that batch without Redis.
+Local subprocesses serialize on a lock and pace requests two seconds apart.
+The report refreshes while work is pending. Production still requires the
+Celery worker and beat. The `run_pending_index_checks --batch ID` command is
+retained for recovery if a worker could not start; it checks provider
+configuration before processing a pending attempt.

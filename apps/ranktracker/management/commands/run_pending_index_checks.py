@@ -1,4 +1,8 @@
+import fcntl
+import hashlib
+import tempfile
 import time
+from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -16,6 +20,15 @@ class Command(BaseCommand):
         parser.add_argument("--delay", type=float, default=2.0)
 
     def handle(self, *args, **options):
+        # Local subprocesses share one provider rate budget even if several
+        # batches are submitted while an earlier batch is still running.
+        workspace_id = hashlib.sha256(str(settings.BASE_DIR).encode()).hexdigest()[:16]
+        lock_path = Path(tempfile.gettempdir()) / f"ranktracker-index-{workspace_id}.lock"
+        with lock_path.open("w") as lock_file:
+            fcntl.flock(lock_file, fcntl.LOCK_EX)
+            return self._process_pending(options)
+
+    def _process_pending(self, options):
         if not 1 <= options["limit"] <= 100:
             raise CommandError("--limit must be between 1 and 100.")
         if options["delay"] < 0:

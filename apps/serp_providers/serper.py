@@ -68,6 +68,10 @@ class SerperProvider(BaseSERPProvider):
         except ValueError:
             return SearchResult(keyword=keyword, location=location_name, country=country_code, language=language, status=SearchStatus.INVALID_RESPONSE, request_metadata=metadata, error_message="Provider returned non-JSON content.")
         organic = data.get("organic") if isinstance(data, dict) else None
+        if organic is None and isinstance(data, dict):
+            search_information = data.get("searchInformation")
+            if isinstance(search_information, dict) and search_information.get("totalResults") in (0, "0"):
+                organic = []
         if not isinstance(organic, list):
             return SearchResult(keyword=keyword, location=location_name, country=country_code, language=language, status=SearchStatus.INVALID_RESPONSE, request_metadata=metadata, error_message="Provider response has no organic result list.")
         normalized = []

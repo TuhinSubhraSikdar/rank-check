@@ -22,6 +22,17 @@ remain BLOCKED without inventing support. Tests use mocked HTTP only.
 | Standalone URL checks | Optional project on URL batches and usage; owned Serper location or account-approved Search Console property; scoped reports | COMPLETED | Mocked standalone provider and tenant tests pass; live providers unverified | Form, setup and ownership documentation updated |
 | Quick URL search check | URL-only Serper `site:` queue; US/English search defaults; exact-match report wording; owner quota and history | COMPLETED | Mocked unlocated request, timeout, queue and private report tests pass; live request unverified | Quick check guide and Serper semantics updated |
 
+The quick check report now exposes the exact Google query and distinguishes
+bare-domain URLs from `www` URLs. Mocked regression coverage verifies that a
+Search Console promotion cannot count as an organic match. The result remains
+an indexing signal, not a definitive negative verdict; live Serper behavior is
+still unverified.
+
+Local development now launches confirmed URL batches in a separate, serialized
+background process, so the operator no longer runs a per-batch command. Mocked
+submission and launch-failure tests cover the dispatch path; production still
+depends on Redis/Celery and has not had an integration check here.
+
 ## Provider verification gates
 - Verify request endpoint, authentication, country, language and location syntax.
 - Verify maximum depth and pagination semantics before enabling Top 50/100.

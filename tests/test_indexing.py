@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import pytest
@@ -71,6 +71,33 @@ def test_exact_match_and_absence_are_reported_honestly(project):
     assert provider.search.call_args_list[0].kwargs["keyword"] == "site:https://example.com/a"
 
 
+def test_site_search_distinguishes_bare_domain_from_www_and_ignores_promotion(project, client):
+    urls = ["https://pandithramanath.com/", "https://www.pandithramanath.com/"]
+    batch = queue_index_batch(actor=project.owner, urls=urls)
+    checks = list(batch.checks.order_by("url"))
+    provider = Mock(name="provider")
+    provider.name = "serper"
+    provider.search.side_effect = [
+        result(organic=(OrganicResult(position=1, title="Pandith Ramnath", link=urls[0]),)),
+        result(organic=(OrganicResult(position=1, title="Try Google Search Console", link="https://www.google.com/webmasters/"),)),
+    ]
+
+    for check in checks:
+        execute_index_check(check_id=check.pk, provider=provider)
+
+    assert [call.kwargs["keyword"] for call in provider.search.call_args_list] == [
+        "site:https://pandithramanath.com/",
+        "site:https://www.pandithramanath.com/",
+    ]
+    assert [IndexCheck.objects.get(pk=check.pk).status for check in checks] == ["FOUND", "NOT_CONFIRMED"]
+    client.force_login(project.owner)
+    report = client.get(reverse("ranktracker:index_batch", args=[batch.pk])).content.decode()
+    assert "Indexed signal: exact URL found" in report
+    assert "Not found in site search (indexing unconfirmed)" in report
+    assert "site:https://www.pandithramanath.com/" in report
+    assert "https://www.google.com/search?q=site%3Ahttps%3A%2F%2Fwww.pandithramanath.com%2F" in report
+
+
 def test_provider_error_is_inconclusive_and_does_not_fetch_url(project):
     batch = queue_index_batch(actor=project.owner, project=project, urls=["https://example.com/a"])
     provider = Mock(name="provider")
@@ -93,7 +120,7 @@ def test_paste_flow_creates_private_report_without_provider_request(project, cli
     assert list(batch.checks.values_list("url", flat=True)) == ["https://example.com/a", "https://example.com/z"]
     report = client.get(reverse("ranktracker:index_batch", args=[batch.pk]))
     assert report.status_code == 200
-    assert b"Not found in search" in report.content
+    assert b"Not found" in report.content
     assert APIUsage.objects.count() == 0
 
 
@@ -171,10 +198,33 @@ def test_quick_index_check_needs_only_urls_and_keeps_report_private(project, cli
     assert provider.search.call_args.kwargs["location"] is None
     assert provider.search.call_args.kwargs["language"] == "en"
     report = client.get(reverse("ranktracker:index_batch", args=[batch.pk]))
-    assert b"Not found in search" in report.content
+    assert b"Not found in site search (indexing unconfirmed)" in report.content
     outsider = User.objects.create_user("outsider", "outsider@example.com", "password-long-enough")
     client.force_login(outsider)
     assert client.get(reverse("ranktracker:index_batch", args=[batch.pk])).status_code == 404
+
+
+@override_settings(LOCAL_INDEX_BACKGROUND_WORKER=True)
+def test_local_submit_starts_background_worker_for_confirmed_batch(project, client):
+    client.force_login(project.owner)
+    with patch("apps.ranktracker.views.subprocess.Popen") as start_worker:
+        response = client.post(reverse("ranktracker:index_quick"), {"urls": "https://example.com/a"})
+    batch = project.owner.index_batches.get()
+    assert response.status_code == 302
+    assert start_worker.call_args.args[0][-3:] == ["run_pending_index_checks", "--batch", str(batch.pk)]
+    assert start_worker.call_args.kwargs["start_new_session"] is True
+    assert batch.checks.get().status == "PENDING"
+    assert APIUsage.objects.count() == 0
+
+
+@override_settings(LOCAL_INDEX_BACKGROUND_WORKER=True)
+def test_local_worker_launch_failure_is_visible_and_keeps_batch_pending(project, client):
+    client.force_login(project.owner)
+    with patch("apps.ranktracker.views.subprocess.Popen", side_effect=OSError("start failed")):
+        response = client.post(reverse("ranktracker:index_quick"), {"urls": "https://example.com/a"}, follow=True)
+    assert response.status_code == 200
+    assert b"local URL check worker could not start" in response.content
+    assert project.owner.index_batches.get().checks.get().status == "PENDING"
 
 
 @override_settings(SERPER_API_KEY="")
