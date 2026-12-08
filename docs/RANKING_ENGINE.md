@@ -21,3 +21,11 @@ only previously confirmed pending jobs from a separate terminal. It sends real
 Serper requests and records usage. The supplied production path still uses
 Celery/Redis. If Serper returns nine organic results for a Top 10 request, the
 check remains INCOMPLETE, and absence is not reported as NOT_FOUND.
+
+The rank job page offers Pause and Resume. Pausing keeps pending attempts and
+completed observations, returns queued attempts to pending, and prevents both
+Celery and the local command from starting more requests. A request already
+running may finish and consume a provider credit. Resume dispatches remaining
+checks when Celery is available; the local command can also process them.
+Paused jobs still reserve their pending quota and block a second job for the
+same project. Cancel remains permanent for unstarted attempts.

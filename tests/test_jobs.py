@@ -10,7 +10,8 @@ from apps.keywords.models import Keyword
 from apps.locations.models import Country, Location
 from apps.projects.models import Project
 from apps.ranktracker.models import KeywordLocation, RankCheck
-from apps.scheduling.services import cancel_job, queue_job
+from apps.scheduling.services import cancel_job, pause_job, queue_job
+from apps.scheduling.tasks import dispatch_pending, run_check
 
 pytestmark = pytest.mark.django_db
 
@@ -55,3 +56,76 @@ def test_job_confirmation_keeps_checks_pending_when_broker_unavailable(client):
     assert response.status_code == 200
     assert b"task broker is unavailable" in response.content
     assert RankCheck.objects.get(job__project=project).status == "PENDING"
+
+
+def test_pause_and_resume_job_preserves_checks_and_tenant_boundary(client):
+    owner = User.objects.create_user("owner", "owner@example.com", "safe-pass-987")
+    outsider = User.objects.create_user("other", "other@example.com", "safe-pass-987")
+    project = Project.objects.create(owner=owner, name="Site", website_url="https://example.com", root_domain="example.com")
+    country = Country.objects.create(name="India", iso_code="IN", google_country_code="in")
+    location = Location.objects.create(owner=owner, country=country, city="Kolkata")
+    for text in ("seo one", "seo two"):
+        keyword = Keyword.objects.create(project=project, text=text)
+        KeywordLocation.objects.create(keyword=keyword, location=location)
+    job = queue_job(actor=owner, project=project)
+    queued, running = list(job.checks.order_by("id"))
+    queued.status = "QUEUED"
+    queued.save(update_fields=("status",))
+    running.status = "RUNNING"
+    running.save(update_fields=("status",))
+
+    client.force_login(outsider)
+    assert client.post(reverse("ranktracker:pause", args=[job.id])).status_code == 404
+    client.force_login(owner)
+    assert client.get(reverse("ranktracker:pause", args=[job.id])).status_code == 302
+    assert not job.paused
+    assert client.post(reverse("ranktracker:pause", args=[job.id])).status_code == 302
+    job.refresh_from_db()
+    assert (job.paused, job.status) == (True, "PAUSED")
+    queued.refresh_from_db()
+    running.refresh_from_db()
+    assert queued.status == "PENDING"
+    assert running.status == "RUNNING"
+    assert b"Resume checks" in client.get(reverse("ranktracker:job", args=[job.id])).content
+    assert reverse("ranktracker:job", args=[job.id]).encode() in client.get(reverse("projects:detail", args=[project.id])).content
+    with pytest.raises(ValidationError):
+        queue_job(actor=owner, project=project)
+    assert dispatch_pending() == 0
+    with patch("apps.scheduling.tasks.execute_check") as execute:
+        run_check(queued.id)
+    execute.assert_not_called()
+    client.force_login(outsider)
+    assert client.post(reverse("ranktracker:resume", args=[job.id])).status_code == 404
+    client.force_login(owner)
+    with patch("apps.ranktracker.views.dispatch_pending.delay"):
+        assert client.post(reverse("ranktracker:resume", args=[job.id])).status_code == 302
+    job.refresh_from_db()
+    assert (job.paused, job.status) == (False, "RUNNING")
+    with patch("apps.scheduling.tasks.run_check.delay") as dispatched:
+        assert dispatch_pending() == 1
+    dispatched.assert_called_once_with(queued.id)
+
+
+def test_pause_does_not_overwrite_completed_result(client):
+    owner = User.objects.create_user("owner", "owner@example.com", "safe-pass-987")
+    project = Project.objects.create(owner=owner, name="Site", website_url="https://example.com", root_domain="example.com")
+    country = Country.objects.create(name="India", iso_code="IN", google_country_code="in")
+    location = Location.objects.create(owner=owner, country=country, city="Kolkata")
+    keyword = Keyword.objects.create(project=project, text="seo")
+    KeywordLocation.objects.create(keyword=keyword, location=location)
+    job = queue_job(actor=owner, project=project)
+    check = job.checks.get()
+    check.status = "QUEUED"
+    check.save(update_fields=("status",))
+
+    def finish_check(*, check_id, provider):
+        RankCheck.objects.filter(pk=check_id).update(status="RUNNING")
+        pause_job(actor=owner, job_id=job.id)
+        RankCheck.objects.filter(pk=check_id).update(status="SUCCESS")
+
+    with patch("apps.scheduling.tasks.execute_check", side_effect=finish_check):
+        run_check(check.id)
+    job.refresh_from_db()
+    assert (job.completed, job.status, job.paused) == (1, "COMPLETED", False)
+    check.refresh_from_db()
+    assert check.status == "SUCCESS"

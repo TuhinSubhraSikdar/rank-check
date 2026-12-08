@@ -31,7 +31,10 @@ def project_create(request):
 @login_required
 def project_detail(request, pk):
     project = get_object_or_404(owned_projects(request.user), pk=pk)
-    return render(request, "projects/detail.html", {"title": project.name, "project": project})
+    from apps.scheduling.models import RankJob
+
+    active_job = RankJob.objects.filter(owner=request.user, project=project, status__in=("PENDING", "RUNNING", "PAUSED")).order_by("-created_at").first()
+    return render(request, "projects/detail.html", {"title": project.name, "project": project, "active_job": active_job})
 
 
 @login_required

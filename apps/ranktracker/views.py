@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from apps.keywords.services import owned_keywords
 from apps.projects.services import owned_projects
 from apps.scheduling.models import RankJob
-from apps.scheduling.services import cancel_job, estimate_job, queue_job
+from apps.scheduling.services import cancel_job, estimate_job, pause_job, queue_job, resume_job
 from apps.scheduling.tasks import dispatch_pending
 
 from .forms import KeywordLocationForm
@@ -70,6 +70,32 @@ def job_detail(request, job_id):
 def job_cancel(request, job_id):
     if request.method == "POST":
         cancel_job(actor=request.user, job_id=job_id)
+    return redirect("ranktracker:job", job_id=job_id)
+
+
+@login_required
+def job_pause(request, job_id):
+    if request.method == "POST":
+        try:
+            pause_job(actor=request.user, job_id=job_id)
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+    return redirect("ranktracker:job", job_id=job_id)
+
+
+@login_required
+def job_resume(request, job_id):
+    if request.method == "POST":
+        try:
+            resume_job(actor=request.user, job_id=job_id)
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        else:
+            if not getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
+                try:
+                    dispatch_pending.delay()
+                except Exception:
+                    messages.warning(request, "Job resumed, but the task broker is unavailable. Start Redis/Celery or use the local processing command.")
     return redirect("ranktracker:job", job_id=job_id)
 
 

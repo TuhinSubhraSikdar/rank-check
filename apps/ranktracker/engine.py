@@ -31,7 +31,7 @@ def create_check(*, actor, configuration):
 def execute_check(*, check_id, provider):
     with transaction.atomic():
         check = RankCheck.objects.select_for_update().select_related("configuration__keyword__project", "configuration__location__country").get(pk=check_id)
-        if check.status not in {"PENDING", "QUEUED"} or (check.job_id and check.job.cancelled):
+        if check.status not in {"PENDING", "QUEUED"} or (check.job_id and (check.job.cancelled or check.job.paused)):
             return check
         config = check.configuration
         if not all((config.is_active, config.keyword.is_active, config.keyword.project.is_active, config.location.is_active)):

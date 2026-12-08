@@ -41,5 +41,7 @@
   results and Google Search Console promotions.
 - Recognize an explicit zero-result Serper response when its organic list is
   absent, while keeping other malformed responses inconclusive.
+- Add owner-only pause and resume for rank jobs. Pending requests wait while paused;
+  in-flight requests may finish, and completed ranking history remains intact.
 - Start confirmed URL index batches automatically in a paced local background
   process during development, and refresh pending reports automatically.

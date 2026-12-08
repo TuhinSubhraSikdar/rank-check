@@ -4,6 +4,7 @@ from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from apps.ranktracker.models import KeywordLocation, RankCheck
@@ -29,8 +30,8 @@ def queue_job(*, actor, project):
     from django.contrib.auth import get_user_model
 
     actor = get_user_model().objects.select_for_update().get(pk=actor.pk)
-    if RankJob.objects.filter(owner=actor, project=project, cancelled=False, status__in=("PENDING", "RUNNING")).exists():
-        raise ValidationError("A rank check job is already pending for this project. Process or cancel it before starting another.")
+    if RankJob.objects.filter(owner=actor, project=project, cancelled=False, status__in=("PENDING", "RUNNING", "PAUSED")).exists():
+        raise ValidationError("A rank check job is already active for this project. Resume or cancel it before starting another.")
     count = estimate_job(actor=actor, project=project)
     if not count:
         raise ValidationError("Add an active provider-default Top 10 configuration first.")
@@ -53,11 +54,34 @@ def queue_job(*, actor, project):
 
 @transaction.atomic
 def cancel_job(*, actor, job_id):
-    job = RankJob.objects.select_for_update().get(pk=job_id, owner=actor)
+    job = get_object_or_404(RankJob.objects.select_for_update().filter(owner=actor), pk=job_id)
     job.cancelled = True
     job.status = "CANCELLED"
     job.save(update_fields=("cancelled", "status", "updated_at"))
     job.checks.filter(status__in=("PENDING", "QUEUED")).update(status="CANCELLED", completed_at=timezone.now())
+    return job
+
+
+@transaction.atomic
+def pause_job(*, actor, job_id):
+    job = get_object_or_404(RankJob.objects.select_for_update().filter(owner=actor), pk=job_id)
+    if job.status in ("COMPLETED", "CANCELLED"):
+        raise ValidationError("This job can no longer be paused.")
+    job.paused = True
+    job.status = "PAUSED"
+    job.save(update_fields=("paused", "status", "updated_at"))
+    job.checks.filter(status="QUEUED").update(status="PENDING")
+    return job
+
+
+@transaction.atomic
+def resume_job(*, actor, job_id):
+    job = get_object_or_404(RankJob.objects.select_for_update().filter(owner=actor), pk=job_id)
+    if not job.paused or job.cancelled:
+        raise ValidationError("This job is not paused.")
+    job.paused = False
+    job.status = "RUNNING" if job.checks.filter(status="RUNNING").exists() else "PENDING"
+    job.save(update_fields=("paused", "status", "updated_at"))
     return job
 
 

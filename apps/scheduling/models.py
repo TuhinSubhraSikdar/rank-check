@@ -11,6 +11,7 @@ class RankJob(TimestampedModel):
     total = models.PositiveIntegerField(default=0)
     completed = models.PositiveIntegerField(default=0)
     cancelled = models.BooleanField(default=False)
+    paused = models.BooleanField(default=False)
 
     class Meta:
         indexes = [models.Index(fields=("owner", "created_at"))]

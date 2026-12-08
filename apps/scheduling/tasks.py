@@ -16,7 +16,7 @@ from .services import next_run, queue_job
 @shared_task(rate_limit=settings.RANK_RATE_LIMIT)
 def run_check(check_id):
     check = RankCheck.objects.select_related("job").get(pk=check_id)
-    if check.status != "QUEUED" or (check.job and check.job.cancelled):
+    if check.status != "QUEUED" or (check.job and (check.job.cancelled or check.job.paused)):
         return
     try:
         execute_check(check_id=check_id, provider=SerperProvider())
@@ -27,15 +27,21 @@ def run_check(check_id):
         job = RankJob.objects.get(pk=check.job_id)
         completed = job.checks.exclude(status__in=("PENDING", "QUEUED", "RUNNING")).count()
         job.completed = completed
-        job.status = "CANCELLED" if job.cancelled else ("COMPLETED" if completed == job.total else "RUNNING")
-        job.save(update_fields=("completed", "status", "updated_at"))
+        if job.cancelled:
+            job.status = "CANCELLED"
+        elif completed == job.total:
+            job.status = "COMPLETED"
+            job.paused = False
+        else:
+            job.status = "PAUSED" if job.paused else "RUNNING"
+        job.save(update_fields=("completed", "status", "paused", "updated_at"))
 
 
 @shared_task
 def dispatch_pending():
-    ids = list(RankCheck.objects.filter(status="PENDING", job__cancelled=False).order_by("created_at").values_list("id", flat=True)[:settings.RANK_BATCH_SIZE])
+    ids = list(RankCheck.objects.filter(status="PENDING", job__cancelled=False, job__paused=False).order_by("created_at").values_list("id", flat=True)[:settings.RANK_BATCH_SIZE])
     for check_id in ids:
-        if RankCheck.objects.filter(pk=check_id, status="PENDING").update(status="QUEUED"):
+        if RankCheck.objects.filter(pk=check_id, status="PENDING", job__cancelled=False, job__paused=False).update(status="QUEUED"):
             try:
                 run_check.delay(check_id)
             except Exception:
