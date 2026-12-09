@@ -6,6 +6,7 @@ from apps.projects.services import owned_projects
 
 from .models import Report
 from .services import create_report, render_csv, render_html
+from .spreadsheet import render_xlsx
 
 
 @login_required
@@ -36,6 +37,11 @@ def download(request, report_id, format):
         response = HttpResponse(render_html(report), content_type="text/html; charset=utf-8")
     elif format == "csv":
         response = HttpResponse(render_csv(report), content_type="text/csv; charset=utf-8")
+    elif format == "xlsx":
+        response = HttpResponse(
+            render_xlsx(report),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
     else:
         return HttpResponse(status=404)
     response["Content-Disposition"] = f'attachment; filename="rank-report-{report.id}.{format}"'

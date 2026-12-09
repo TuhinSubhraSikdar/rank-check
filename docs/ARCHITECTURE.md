@@ -18,7 +18,7 @@ read APIs, and domain services own validation and transactional writes.
 | ranktracker URL checks | Owner-scoped URL batches and attempts using Serper site search or Google Search Console URL Inspection; methods have distinct status meanings |
 | serp_providers | Capability-aware provider adapters and normalization |
 | dashboard | Scoped selectors, metrics and chart payloads |
-| reports | Immutable report snapshots, safe CSV and standalone HTML |
+| reports | Immutable report snapshots, safe CSV, branded Excel and standalone HTML |
 | scheduling | Due schedules, queue dispatch and task lifecycle |
 | competitors | Competitor definitions and observations from existing SERPs |
 | usage | Billable request accounting and quotas |

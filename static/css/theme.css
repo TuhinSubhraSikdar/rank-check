@@ -45,5 +45,6 @@ body[data-theme="dark"] .brand-mark { background: #2563eb; }
 body[data-theme="dark"] .skip:focus { background: #111c2e; }
 
 .app-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
-.footer-links { display: inline-flex; align-items: center; gap: 18px; }
-.footer-links a { color: var(--blue); }
+.brand-logo { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.profile-links { display: inline-flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.profile-links a { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); }

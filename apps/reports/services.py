@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.dashboard.services import latest_results
 from apps.keywords.services import safe_csv_cell
 
+from .branding import logo_data_uri
 from .models import Report
 
 
@@ -72,13 +73,17 @@ def create_report(*, actor, project, title=None):
 
 
 def render_html(report):
-    return render_to_string("reports/standalone.html", {"report": report, "data": report.snapshot})
+    return render_to_string("reports/standalone.html", {
+        "report": report,
+        "data": report.snapshot,
+        "logo_data_uri": logo_data_uri(),
+    })
 
 
 def render_csv(report):
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(("Project Name", "Website", "Keyword", "Target URL", "Country", "State", "City", "Language", "Device", "Current Position", "Previous Position", "Position Change", "Ranking URL", "Checked Depth", "Check Status", "Provider", "Check Date"))
+    writer.writerow(("Keyword", "Ranking Position"))
     for row in report.snapshot["rows"]:
-        writer.writerow([safe_csv_cell(value) for value in (report.snapshot["project_name"], report.snapshot["website"], row["keyword"], row["target_url"], row["country"], row["region"], row["city"], row["language"], row["device"], row["position"], row["previous_position"], row["movement"], row["ranking_url"], row["depth"], row["status"], row["provider"], row["checked_at"])])
+        writer.writerow((safe_csv_cell(row["keyword"]), safe_csv_cell(row["position"])))
     return "\ufeff" + output.getvalue()

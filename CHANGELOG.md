@@ -45,3 +45,9 @@
   in-flight requests may finish, and completed ranking history remains intact.
 - Start confirmed URL index batches automatically in a paced local background
   process during development, and refresh pending reports automatically.
+- Add a two-column keyword and ranking position CSV download button to reports,
+  and show the author's GitHub and LinkedIn profiles with icons in footers.
+- Add the RankTracker logo to the application and embedded HTML reports. Offer
+  a branded Excel download with the logo and printed attribution alongside CSV.
+- Fix the sidebar logo dimensions so it cannot cover dashboard or report content
+  when an older stylesheet is cached.
