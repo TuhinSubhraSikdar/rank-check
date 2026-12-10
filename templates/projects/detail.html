@@ -1,1 +1,21 @@
-{% extends 'base/app.html' %}{% block actions %}<a class="button" href="{% url 'keywords:list' project.id %}">Manage keywords</a>{% if active_job %}<a class="button secondary" href="{% url 'ranktracker:job' active_job.id %}">Rank check: {{ active_job.status|lower }}</a>{% else %}<a class="button secondary" href="{% url 'ranktracker:run' project.id %}">Run checks</a>{% endif %}<a class="button secondary" href="{% url 'competitors:list' project.id %}">Competitors</a><a class="button secondary" href="{% url 'scheduling:edit' project.id %}">Schedule</a><a class="button secondary" href="{% url 'projects:edit' project.id %}">Edit</a>{% endblock %}{% block content %}<section class="panel"><div class="grid-two"><div><h2>{{ project.root_domain }}</h2><p>{{ project.description|default:'No description.' }}</p><a href="{{ project.website_url }}" rel="noreferrer">{{ project.website_url }}</a></div><div><p><strong>Language:</strong> {{ project.default_language }}</p><p><strong>Device:</strong> {{ project.get_default_device_display }}</p><p><strong>Project location:</strong> {% if project.default_location %}{{ project.default_location.display_name }}{% else %}Not selected · <a href="{% url 'projects:edit' project.id %}">Choose one</a>{% endif %}</p><p><strong>Time zone:</strong> {{ project.time_zone }}</p></div></div><hr><form method="post" action="{% url 'projects:archive' project.id %}" onsubmit="return confirm('Archive this project? Ranking history will be preserved.')">{% csrf_token %}<button class="button danger">Archive project</button></form></section>{% endblock %}
+{% extends 'base/app.html' %}
+{% load static %}
+{% block actions %}
+  <a class="button" href="{% url 'keywords:list' project.id %}">Manage keywords</a>
+  {% if active_job %}<a class="button secondary" href="{% url 'ranktracker:job' active_job.id %}">View rank check</a>
+  {% else %}<a class="button secondary" href="{% url 'ranktracker:run' project.id %}">Run checks</a>{% endif %}
+  <a class="button secondary" href="{% url 'competitors:list' project.id %}">Competitors</a>
+  <a class="button secondary" href="{% url 'scheduling:edit' project.id %}">Schedule</a>
+  <a class="button secondary" href="{% url 'projects:edit' project.id %}">Edit</a>
+{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="grid-two">
+    <div><h2>{{ project.root_domain }}</h2><p>{{ project.description|default:'No description.' }}</p><a href="{{ project.website_url }}" rel="noreferrer">{{ project.website_url }}</a></div>
+    <div><p><strong>Language:</strong> {{ project.default_language }}</p><p><strong>Device:</strong> {{ project.get_default_device_display }}</p><p><strong>Project location:</strong> {% if project.default_location %}{{ project.default_location.display_name }}{% else %}Not selected · <a href="{% url 'projects:edit' project.id %}">Choose one</a>{% endif %}</p><p><strong>Time zone:</strong> {{ project.time_zone }}</p></div>
+  </div>
+  {% if active_job %}<hr>{% include 'ranktracker/components/job_progress.html' with job=active_job %}<a href="{% url 'ranktracker:job' active_job.id %}">View job details</a>{% endif %}
+  <hr><form method="post" action="{% url 'projects:archive' project.id %}" onsubmit="return confirm('Archive this project? Ranking history will be preserved.')">{% csrf_token %}<button class="button danger">Archive project</button></form>
+</section>
+{% endblock %}
+{% block scripts %}{% if active_job %}<script defer src="{% static 'js/job_progress.js' %}"></script>{% endif %}{% endblock %}

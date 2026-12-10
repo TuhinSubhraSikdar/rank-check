@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title|default:"RankTracker" }} · RankTracker</title><link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/theme.css' %}?v=20261210-soft-ui"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title|default:"RankTracker" }} · RankTracker</title><link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/theme.css' %}?v=20261210-rank-progress"></head>
 <body data-theme="{% if user.profile.theme == 'DARK' %}dark{% else %}light{% endif %}"><a class="skip" href="#main">Skip to content</a>
 <aside class="sidebar"><a class="brand" href="{% url 'dashboard' %}"><img class="brand-logo" src="{% static 'img/ranktracker-logo.png' %}" alt="" width="44" height="44"> RankTracker</a><div class="nav-label">WORKSPACE</div><nav aria-label="Main navigation">
 <a href="{% url 'dashboard' %}"{% if request.resolver_match.view_name == 'dashboard' %} aria-current="page"{% endif %}>Overview</a>

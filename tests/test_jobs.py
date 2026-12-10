@@ -10,6 +10,7 @@ from apps.keywords.models import Keyword
 from apps.locations.models import Country, Location
 from apps.projects.models import Project
 from apps.ranktracker.models import KeywordLocation, RankCheck
+from apps.scheduling.models import RankJob
 from apps.scheduling.services import cancel_job, pause_job, queue_job
 from apps.scheduling.tasks import dispatch_pending, run_check
 
@@ -129,3 +130,30 @@ def test_pause_does_not_overwrite_completed_result(client):
     assert (job.completed, job.status, job.paused) == (1, "COMPLETED", False)
     check.refresh_from_db()
     assert check.status == "SUCCESS"
+
+
+def test_project_rank_progress_and_owner_scoped_polling(client):
+    owner = User.objects.create_user("owner", "owner@example.com", "safe-pass-987")
+    outsider = User.objects.create_user("other", "other@example.com", "safe-pass-987")
+    project = Project.objects.create(
+        owner=owner, name="Site", website_url="https://example.com", root_domain="example.com"
+    )
+    job = RankJob.objects.create(owner=owner, project=project, status="RUNNING", total=4, completed=2)
+    progress_url = reverse("ranktracker:progress", args=[job.id])
+
+    client.force_login(outsider)
+    assert client.get(progress_url).status_code == 404
+    assert client.get(reverse("ranktracker:job", args=[job.id])).status_code == 404
+    assert client.get(reverse("projects:detail", args=[project.id])).status_code == 404
+
+    client.force_login(owner)
+    for url in (reverse("projects:detail", args=[project.id]), reverse("ranktracker:job", args=[job.id])):
+        response = client.get(url)
+        assert response.status_code == 200
+        assert b'<progress value="2" max="4"' in response.content
+        assert b"2 of 4 checks finished" in response.content
+        assert progress_url.encode() in response.content
+    assert client.get(progress_url).json() == {"status": "RUNNING", "completed": 2, "total": 4}
+
+    RankJob.objects.filter(pk=job.id).update(status="COMPLETED", completed=4)
+    assert client.get(progress_url).json() == {"status": "COMPLETED", "completed": 4, "total": 4}

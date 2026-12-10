@@ -29,3 +29,10 @@ running may finish and consume a provider credit. Resume dispatches remaining
 checks when Celery is available; the local command can also process them.
 Paused jobs still reserve their pending quota and block a second job for the
 same project. Cancel remains permanent for unstarted attempts.
+
+The project detail and rank job pages show the active job's finished checks
+against its queued total in a progress bar. While a page is open, it polls an
+owner-scoped status endpoint every ten seconds. Failed attempts count as
+finished checks; a cancelled job may retain a partially filled bar because
+unstarted checks were cancelled. The bar reflects job completion, not ranking
+quality or provider coverage.

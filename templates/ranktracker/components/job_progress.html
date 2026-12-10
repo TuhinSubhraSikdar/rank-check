@@ -1,0 +1,8 @@
+<div class="job-progress" data-job-progress data-progress-url="{% url 'ranktracker:progress' job.id %}">
+  <div class="job-progress-heading">
+    <strong>Rank checking progress</strong>
+    <span data-progress-count aria-live="polite">{{ job.completed }} of {{ job.total }} checks finished</span>
+  </div>
+  <progress value="{{ job.completed }}" max="{{ job.total }}" aria-label="Rank checks finished">{{ job.completed }} of {{ job.total }}</progress>
+  <p class="help">Status: <span data-progress-status>{{ job.status|lower }}</span></p>
+</div>

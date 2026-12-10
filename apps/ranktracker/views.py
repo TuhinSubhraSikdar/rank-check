@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.keywords.services import owned_keywords
@@ -64,6 +65,16 @@ def job_preview(request, project_id):
 def job_detail(request, job_id):
     job = get_object_or_404(RankJob.objects.filter(owner=request.user), pk=job_id)
     return render(request, "ranktracker/job_detail.html", {"title": "Rank check progress", "job": job})
+
+
+@login_required
+def job_progress(request, job_id):
+    job = get_object_or_404(RankJob.objects.filter(owner=request.user), pk=job_id)
+    return JsonResponse({
+        "status": job.status,
+        "completed": job.completed,
+        "total": job.total,
+    })
 
 
 @login_required

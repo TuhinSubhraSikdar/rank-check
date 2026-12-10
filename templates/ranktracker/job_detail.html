@@ -1,11 +1,12 @@
 {% extends 'base/app.html' %}
+{% load static %}
 {% block content %}
 <section class="panel narrow">
   <h2>{{ job.project.name }}</h2>
-  <p>Status: {{ job.status }} · {{ job.completed }} of {{ job.total }} checks finished.</p>
+  {% include 'ranktracker/components/job_progress.html' %}
   {% if job.status == 'PENDING' %}<p>Checks are waiting for a worker. Start Redis, Celery worker and beat, or run <code>.venv/bin/python manage.py run_pending_checks --project {{ job.project.id }}</code> in a separate terminal. The command sends the confirmed Serper requests.</p>{% endif %}
   {% if job.paused %}<p>Pending checks are paused. A request already in progress may still finish and use a provider credit. Resume to process the remaining checks.</p>{% endif %}
-  <p>Refresh this page to see updated progress.</p>
+  {% if job.status != 'COMPLETED' and job.status != 'CANCELLED' %}<p class="help">Progress updates every 10 seconds while this page is open.</p>{% endif %}
   {% if job.status != 'COMPLETED' and job.status != 'CANCELLED' %}
     {% if job.paused %}<form method="post" action="{% url 'ranktracker:resume' job.id %}">{% csrf_token %}<button class="button">Resume checks</button></form>
     {% else %}<form method="post" action="{% url 'ranktracker:pause' job.id %}">{% csrf_token %}<button class="button secondary">Pause checks</button></form>{% endif %}
@@ -13,3 +14,4 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block scripts %}<script defer src="{% static 'js/job_progress.js' %}"></script>{% endblock %}

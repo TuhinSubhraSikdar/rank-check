@@ -22,6 +22,11 @@ remain BLOCKED without inventing support. Tests use mocked HTTP only.
 | Standalone URL checks | Optional project on URL batches and usage; owned Serper location or account-approved Search Console property; scoped reports | COMPLETED | Mocked standalone provider and tenant tests pass; live providers unverified | Form, setup and ownership documentation updated |
 | Quick URL search check | URL-only Serper `site:` queue; US/English search defaults; exact-match report wording; owner quota and history | COMPLETED | Mocked unlocated request, timeout, queue and private report tests pass; live request unverified | Quick check guide and Serper semantics updated |
 
+Project and job pages now show a rank-check progress bar that refreshes from
+an owner-scoped endpoint every ten seconds while active. Progress counts
+finished attempts, including failures; cancelled unstarted checks do not fill
+the bar. Retry controls and broker integration remain pending.
+
 The quick check report now exposes the exact Google query and distinguishes
 bare-domain URLs from `www` URLs. Mocked regression coverage verifies that a
 Search Console promotion cannot count as an organic match. The result remains
@@ -81,3 +86,6 @@ depends on Redis/Celery and has not had an integration check here.
   raised surfaces, inset controls, responsive layouts, active navigation and
   focus states. 62 SQLite tests, Ruff, Django checks and migration drift check
   pass. Existing ranking and provider behavior is unchanged.
+- 2026-12-10: Active rank-check progress added to project and job pages with
+  owner-scoped polling. 63 SQLite tests, Ruff, Django checks and migration
+  drift check pass; PostgreSQL/Redis integration remains untested.
