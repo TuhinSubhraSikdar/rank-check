@@ -77,6 +77,13 @@ and Redis. Environment variables carry secrets; production fails closed if
 required values are absent. SMTP handles resets. Backups, TLS and external
 monitoring remain operator responsibilities.
 
+## Presentation
+Shared Django templates use `static/css/app.css` for layout and
+`static/css/theme.css` for the light and dark appearance. The interface uses
+soft raised panels and inset controls while retaining visible borders, focus
+indicators and readable text contrast. The shared sidebar marks the active
+section; authentication pages use the same visual system.
+
 ## Planned folder structure
 `config/settings/{base,development,production}.py`; `apps/<domain>/`;
 `templates/{base,components,registration,...}/`; `static/{css,js,vendor}/`;

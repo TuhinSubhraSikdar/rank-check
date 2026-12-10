@@ -77,3 +77,7 @@ depends on Redis/Celery and has not had an integration check here.
   no project or saved location, and exact-result reporting. 55 SQLite tests,
   Ruff, Django checks and migration drift check pass. No paid request was made
   for this flow.
+- 2026-12-10: Shared application and authentication styling refreshed with soft
+  raised surfaces, inset controls, responsive layouts, active navigation and
+  focus states. 62 SQLite tests, Ruff, Django checks and migration drift check
+  pass. Existing ranking and provider behavior is unchanged.

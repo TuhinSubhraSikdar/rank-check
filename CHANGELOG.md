@@ -51,3 +51,5 @@
   a branded Excel download with the logo and printed attribution alongside CSV.
 - Fix the sidebar logo dimensions so it cannot cover dashboard or report content
   when an older stylesheet is cached.
+- Refresh the application and authentication screens with responsive neumorphic
+  surfaces, clearer form controls and buttons, and visible active navigation.
