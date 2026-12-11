@@ -89,3 +89,7 @@ depends on Redis/Celery and has not had an integration check here.
 - 2026-12-10: Active rank-check progress added to project and job pages with
   owner-scoped polling. 63 SQLite tests, Ruff, Django checks and migration
   drift check pass; PostgreSQL/Redis integration remains untested.
+- 2026-12-11: Linked workspace and project breadcrumbs, background-blended logo,
+  and a dismissible five-minute profile prompt added to the shared UI. UI
+  regression checks cover navigation and profile links; production browser
+  behavior remains to be verified.

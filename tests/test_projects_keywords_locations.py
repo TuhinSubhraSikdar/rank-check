@@ -46,6 +46,23 @@ def test_project_crud_is_tenant_isolated(client, users, project):
     assert project.is_active
 
 
+def test_project_breadcrumb_and_branding(client, users, project):
+    client.force_login(users[0])
+    response = client.get(reverse("projects:detail", args=[project.id]))
+    html = response.content.decode()
+    assert 'aria-label="Breadcrumb"' in html
+    assert f'href="{reverse("dashboard")}">Workspace</a>' in html
+    assert f'href="{reverse("projects:list")}">Projects</a>' in html
+    assert '<li aria-current="page">Acme</li>' in html
+    assert "ranktracker-logo.png" in html
+    assert 'id="profile-prompt"' in html
+    assert "https://github.com/tuhinsubhrasikdar" in html
+    assert "https://www.linkedin.com/in/tuhin-subhra-sikdar-139968301" in html
+
+    response = client.get(reverse("projects:edit", args=[project.id]))
+    assert f'href="{reverse("projects:detail", args=[project.id])}">Acme</a>' in response.content.decode()
+
+
 def test_project_create_and_archive_preserves_record(client, users):
     client.force_login(users[0])
     response = client.post(reverse("projects:create"), {"name": "Site", "website_url": "https://www.example.org/", "root_domain": "", "description": "", "country_code": "in", "default_language": "EN", "default_device": "DEFAULT", "time_zone": "Asia/Kolkata"})

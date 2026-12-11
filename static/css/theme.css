@@ -175,3 +175,16 @@ body[data-theme="dark"] .badge { background: #284979; color: #d8e7ff; }
 .job-progress progress::-webkit-progress-value { background: var(--blue); border-radius: 999px; }
 .job-progress progress::-moz-progress-bar { background: var(--blue); border-radius: 999px; }
 .job-progress .help { margin: 8px 0 0; }
+.breadcrumbs ol { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.breadcrumbs a { display: inline; padding: 0; margin: 0; border: 0; border-radius: 0; color: var(--blue); font-size: inherit; font-weight: 500; }
+.breadcrumbs a:hover { background: transparent; box-shadow: none; text-decoration: underline; }
+.breadcrumbs li { min-width: 0; overflow-wrap: anywhere; }
+.breadcrumbs li + li::before { content: "/"; color: var(--muted); margin-right: 4px; }
+.breadcrumbs [aria-current="page"] { color: var(--muted); }
+.brand-logo { mix-blend-mode: multiply; }
+.profile-prompt[hidden] { display: none; }
+.profile-prompt { position: fixed; right: 20px; bottom: 20px; z-index: 20; width: min(340px, calc(100vw - 40px)); padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--raised); }
+.profile-prompt strong { display: block; padding-right: 30px; }
+.profile-prompt p { font-size: 14px; color: var(--muted); margin: 8px 0 14px; }
+.profile-prompt-close { position: absolute; top: 8px; right: 10px; border: 0; background: transparent; color: var(--muted); font-size: 25px; line-height: 1; cursor: pointer; border-radius: 5px; }
+.profile-prompt-close:hover { color: var(--blue); }
