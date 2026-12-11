@@ -85,8 +85,9 @@ indicators and readable text contrast. The shared sidebar marks the active
 section; authentication pages use the same visual system. The top bar uses
 linked, request-scoped breadcrumbs. The original logo blends with the light
 sidebar and authentication surface. A dismissible
-profile prompt appears after each five-minute interval while the application
-tab is visible; its public links are the same as the footer links.
+profile prompt appears when the application opens and after each five-minute
+interval while the tab is visible; its public links are the same as the footer
+links.
 
 ## Planned folder structure
 `config/settings/{base,development,production}.py`; `apps/<domain>/`;

@@ -10,5 +10,6 @@
   prompt.querySelector(".profile-prompt-close").addEventListener("click", () => {
     prompt.hidden = true;
   });
+  showPrompt();
   window.setInterval(showPrompt, intervalMs);
 })();

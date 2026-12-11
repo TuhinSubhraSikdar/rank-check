@@ -182,6 +182,7 @@ body[data-theme="dark"] .badge { background: #284979; color: #d8e7ff; }
 .breadcrumbs li + li::before { content: "/"; color: var(--muted); margin-right: 4px; }
 .breadcrumbs [aria-current="page"] { color: var(--muted); }
 .brand-logo { mix-blend-mode: multiply; }
+body[data-theme="dark"] .brand-logo { filter: brightness(1.6) saturate(1.1); }
 .profile-prompt[hidden] { display: none; }
 .profile-prompt { position: fixed; right: 20px; bottom: 20px; z-index: 20; width: min(340px, calc(100vw - 40px)); padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--raised); }
 .profile-prompt strong { display: block; padding-right: 30px; }

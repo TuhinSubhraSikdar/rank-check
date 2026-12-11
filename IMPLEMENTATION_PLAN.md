@@ -93,3 +93,5 @@ depends on Redis/Celery and has not had an integration check here.
   and a dismissible five-minute profile prompt added to the shared UI. UI
   regression checks cover navigation and profile links; production browser
   behavior remains to be verified.
+- 2026-12-11: The profile prompt now also appears when an authenticated page
+  opens, while retaining its five-minute repeat and dismiss control.

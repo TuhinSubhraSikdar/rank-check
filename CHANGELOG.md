@@ -58,3 +58,4 @@
 - Link workspace and project breadcrumbs, blend the original logo with its
   light background, and show a dismissible profile prompt every five minutes
   while the application tab is visible.
+- Show the profile prompt as soon as the application opens.
