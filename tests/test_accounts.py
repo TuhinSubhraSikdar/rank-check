@@ -3,7 +3,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.urls import reverse
 
-from apps.accounts.models import User
+from apps.accounts.models import Profile, User
 
 pytestmark = pytest.mark.django_db
 
@@ -46,6 +46,36 @@ def test_reset_email_and_settings(client):
     assert user.profile.company_name == "Agency"
     assert user.profile.theme == "DARK"
     assert b'data-theme="dark"' in client.get(reverse("dashboard")).content
+
+
+def test_topbar_theme_switch_saves_preference(client):
+    user = User.objects.create_user("alice", "a@example.com", "a-strong-password-534")
+    client.force_login(user)
+    dashboard = client.get(reverse("dashboard"))
+    assert b'class="theme-switch"' in dashboard.content
+    assert b'name="theme" value="LIGHT" aria-pressed="true"' in dashboard.content
+    assert b'>Settings</a>' not in dashboard.content
+
+    response = client.post(reverse("set_theme"), {"theme": "DARK", "next": "/projects/"})
+    assert response.status_code == 302
+    assert response["Location"] == "/projects/"
+    user.profile.refresh_from_db()
+    assert user.profile.theme == "DARK"
+    assert b'name="theme" value="DARK" aria-pressed="true"' in client.get(reverse("dashboard")).content
+
+    response = client.post(reverse("set_theme"), {"theme": "LIGHT", "next": "//example.com"})
+    assert response["Location"] == "/"
+    user.profile.refresh_from_db()
+    assert user.profile.theme == "LIGHT"
+
+
+def test_theme_switch_rejects_invalid_and_unauthenticated_requests(client):
+    user = User.objects.create_user("alice", "a@example.com", "a-strong-password-534")
+    assert client.post(reverse("set_theme"), {"theme": "DARK"}).status_code == 302
+    client.force_login(user)
+    assert client.get(reverse("set_theme")).status_code == 405
+    assert client.post(reverse("set_theme"), {"theme": "AUTO"}).status_code == 400
+    assert not Profile.objects.filter(user=user).exists()
 
 
 def test_auth_rate_limit(client):

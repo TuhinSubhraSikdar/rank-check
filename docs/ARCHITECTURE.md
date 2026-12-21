@@ -88,6 +88,9 @@ sidebar and authentication surface. A dismissible
 profile prompt appears when the application opens and after each five-minute
 interval while the tab is visible; its public links are the same as the footer
 links.
+The top-right Light and Dark controls save the authenticated user's appearance
+preference. The Settings page remains available at its account URL, while the
+sidebar focuses on workspace navigation.
 
 ## Planned folder structure
 `config/settings/{base,development,production}.py`; `apps/<domain>/`;

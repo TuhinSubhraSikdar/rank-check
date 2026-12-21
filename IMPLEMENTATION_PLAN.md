@@ -46,6 +46,9 @@ depends on Redis/Celery and has not had an integration check here.
   first-page coverage; clearly mark deeper/device-specific tracking blocked.
 
 ## Validation log
+- 2026-12-21: Moved the saved Light/Dark choice to the application top bar and
+  removed Settings from sidebar navigation. Account settings remain accessible
+  at their existing URL; theme controls use an authenticated POST.
 - 2026-11-24: workspace contains only empty managed metadata directories.
   Python 3.10.12 is available as `python3`; there is no pre-existing application.
 - 2026-11-24: phases 1–3 verified with 12 SQLite tests. PostgreSQL concurrency

@@ -11,6 +11,7 @@ urlpatterns = [
     path("health/", lambda request: JsonResponse({"status": "ok"}), name="health"),
     path("", overview, name="dashboard"),
     path("accounts/settings/", accounts.settings_view, name="settings"),
+    path("accounts/theme/", accounts.set_theme, name="set_theme"),
     path("accounts/login/", auth_views.LoginView.as_view(template_name="registration/login.html"), name="login"),
     path("accounts/", include("django.contrib.auth.urls")),
     path("projects/", include("apps.projects.urls")),

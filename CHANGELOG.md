@@ -59,3 +59,5 @@
   light background, and show a dismissible profile prompt every five minutes
   while the application tab is visible.
 - Show the profile prompt as soon as the application opens.
+- Move the saved Light and Dark theme controls to the top-right application bar
+  and remove Settings from the sidebar navigation.
