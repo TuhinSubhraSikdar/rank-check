@@ -27,8 +27,8 @@ completed observations, returns queued attempts to pending, and prevents both
 Celery and the local command from starting more requests. A request already
 running may finish and consume a provider credit. Resume dispatches remaining
 checks when Celery is available; the local command can also process them.
-Paused jobs still reserve their pending quota and block a second job for the
-same project. Cancel remains permanent for unstarted attempts.
+Paused jobs still count toward the monthly usage warning and block a second job
+for the same project. Cancel remains permanent for unstarted attempts.
 
 The project detail and rank job pages show the active job's finished checks
 against its queued total in a progress bar. While a page is open, it polls an

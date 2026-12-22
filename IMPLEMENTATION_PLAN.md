@@ -14,7 +14,7 @@ remain BLOCKED without inventing support. Tests use mocked HTTP only.
 | 5 Ranking engine | Queue jobs; immutable attempts/results; coverage; matching; movement; bulk estimate/confirmation; history | IN PROGRESS | Queue ownership/quota/cancel and local dispatcher tests pass | Job UI and project/status/date history filters added; retry pending |
 | 6 Analytics | Latest valid result selectors; real metrics; searchable ranking table; history and comparison charts | IN PROGRESS | Existing ranking tests pass; analytics tests pending | Basic dashboard metrics added; charts and advanced filtering pending |
 | 7 Reporting | Scoped streaming CSV; immutable report snapshots; standalone HTML; branding; private history/download | IN PROGRESS | Private report access, two-column CSV and branded Excel snapshot tests pass | Snapshot reports with location summary, embedded logo, CSV/Excel download buttons and profile links added; streaming, date filtering and historical comparison pending |
-| 8 Automation | Celery/Redis; project schedules/time zones; progress/pause/resume/cancel/retry; quotas; bounded batch dispatch | IN PROGRESS | Queue, pause/resume ownership, schedule ownership and unavailable-broker regression tests pass; broker integration untested | Worker/beat and schedule UI added; immediate dispatch on confirmation; local dispatcher paced; robust rate limiting pending |
+| 8 Automation | Celery/Redis; project schedules/time zones; progress/pause/resume/cancel/retry; usage warnings; bounded batch dispatch | IN PROGRESS | Queue, pause/resume ownership, schedule ownership and unavailable-broker regression tests pass; broker integration untested | Worker/beat and schedule UI added; immediate dispatch on confirmation; local dispatcher paced; robust rate limiting pending |
 | 9 Competitors | Owned competitor CRUD; extraction from same response; position and overlap views | IN PROGRESS | Same-response extraction and ownership test passes | CRUD and observations added; overlap/comparison views pending |
 | 10 Production readiness | Security review; tests/lint/migrations; Docker/Gunicorn/Nginx; operations and documentation audit | IN PROGRESS | SQLite tests pass; Docker/PG/Redis integration pending | Container files added; TLS and backup operations pending |
 | URL index checks | Paste, clean, sort and deduplicate project URLs; queue one paid `site:` query per unique URL; report exact matches and inconclusive outcomes | COMPLETED | Mocked provider, tenant, quota and URL matching tests pass; live provider behavior unverified | UI and limitations documented |
@@ -46,6 +46,9 @@ depends on Redis/Celery and has not had an integration check here.
   first-page coverage; clearly mark deeper/device-specific tracking blocked.
 
 ## Validation log
+- 2026-12-22: Monthly Serper request reference changed from a rank/URL queue
+  limit to a warning. Usage accounting remains; Search Console's separate daily
+  property limit remains enforced.
 - 2026-12-21: Moved the saved Light/Dark choice to the application top bar and
   removed Settings from sidebar navigation. Account settings remain accessible
   at their existing URL; theme controls use an authenticated POST.

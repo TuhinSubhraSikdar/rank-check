@@ -4,16 +4,19 @@ APIUsage records each provider request UUID, tenant, project, provider, status,
 HTTP status, requested results, actual contiguous coverage and duration. Secrets,
 query text and provider bodies are excluded. The ranking engine writes usage in
 the same completion transaction as its attempt/result. The owner-only usage page
-lists total requests, requests by project and recent attempts. Queue admission
-checks a user's monthly Serper request quota against recorded and pending
-Serper requests.
-Concurrent quota reservation and provider-credit estimation still need
-PostgreSQL-backed integration validation.
-Serper URL index batches use the same monthly quota, counting pending rank and
-Serper URL checks as well as recorded Serper requests. Each unique URL is one
+lists total requests, requests by project and recent attempts. The account's
+monthly Serper request number is a warning reference, not a queue limit. The
+rank-check preview warns when this month's recorded Serper requests, pending
+rank and Serper URL checks, and the proposed job exceed that number. Serper URL
+forms warn that checks may exceed the reference; a specific warning also appears
+after an over-reference batch is queued. Pending Search Console inspections are
+excluded from this calculation. The app still records every provider attempt.
+Provider-side credit limits and billing remain outside this warning; live
+provider behavior needs verification.
+Each unique URL in a Serper batch is one
 confirmed paid Serper request; the usage row omits query text and the URL.
 Google Search Console URL Inspection rows use provider
-`google_search_console` and do not count toward the Serper quota. The app also
+`google_search_console` and do not count toward the Serper warning. The app also
 reserves a best-effort daily inspection allowance per approved property.
 Standalone checks retain the account owner and have no project on their usage
 row; the usage page labels them **No project**.

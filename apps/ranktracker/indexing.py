@@ -13,7 +13,7 @@ from apps.serp_providers.base import SearchStatus
 from apps.usage.models import APIUsage
 
 from .engine import domain_matches
-from .models import IndexBatch, IndexCheck, RankCheck, SearchConsoleGrant
+from .models import IndexBatch, IndexCheck, SearchConsoleGrant
 from .search_console import property_covers_url
 
 MAX_INDEX_URLS = 25
@@ -133,16 +133,7 @@ def queue_index_batch(*, actor, urls, project=None, location=None):
         raise ValidationError("Enter 1 to 25 unique URLs.")
     if any(clean_index_url(url) != url or (project and not domain_matches(url, project.root_domain, project.match_subdomains)) for url in urls):
         raise ValidationError("URLs must be cleaned and, when a project is selected, belong to it.")
-    from django.contrib.auth import get_user_model
-
-    locked_actor = get_user_model().objects.select_for_update().get(pk=actor.pk)
-    month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    used = APIUsage.objects.filter(user=locked_actor, provider="serper", created_at__gte=month_start).count()
-    pending_ranks = RankCheck.objects.filter(configuration__keyword__project__owner=locked_actor, status__in=("PENDING", "QUEUED", "RUNNING")).count()
-    pending_index = IndexCheck.objects.filter(batch__owner=locked_actor, batch__method=IndexBatch.Method.SERPER, status__in=("PENDING", "QUEUED", "RUNNING")).count()
-    if used + pending_ranks + pending_index + len(urls) > locked_actor.monthly_request_quota:
-        raise ValidationError("Monthly API request quota would be exceeded.")
-    batch = IndexBatch.objects.create(owner=locked_actor, project=project, location=location, total=len(urls))
+    batch = IndexBatch.objects.create(owner=actor, project=project, location=location, total=len(urls))
     IndexCheck.objects.bulk_create([IndexCheck(batch=batch, url=url) for url in urls])
     return batch
 

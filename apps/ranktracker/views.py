@@ -14,12 +14,24 @@ from apps.projects.services import owned_projects
 from apps.scheduling.models import RankJob
 from apps.scheduling.services import cancel_job, estimate_job, pause_job, queue_job, resume_job
 from apps.scheduling.tasks import dispatch_pending
+from apps.usage.services import monthly_serper_projection
 
 from .forms import KeywordLocationForm
 from .indexing import IndexBatchForm, QuickIndexForm, queue_index_batch, queue_search_console_batch
 from .models import IndexBatch, RankCheck
 from .services import owned_configurations, save_configuration
 from .tasks import dispatch_pending_index_checks
+
+
+def _serper_usage_warning(*, actor, additional_requests):
+    projected = monthly_serper_projection(actor=actor, additional_requests=additional_requests)
+    if projected > actor.monthly_request_quota:
+        return (
+            f"Monthly usage warning: {projected} recorded, pending and planned Serper requests "
+            f"exceed your account reference of {actor.monthly_request_quota}. "
+            "Checks can still be queued; each request may consume provider credits."
+        )
+    return ""
 
 
 @login_required
@@ -46,19 +58,22 @@ def job_preview(request, project_id):
     except ValidationError as exc:
         estimate = 0
         messages.error(request, "; ".join(exc.messages))
+    usage_warning = _serper_usage_warning(actor=request.user, additional_requests=estimate) if estimate else ""
     if request.method == "POST" and estimate:
         try:
             job = queue_job(actor=request.user, project=project)
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
         else:
+            if usage_warning:
+                messages.warning(request, usage_warning)
             if not getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
                 try:
                     dispatch_pending.delay()
                 except Exception:
                     messages.warning(request, "Job saved, but the task broker is unavailable. Start Redis/Celery or use the local processing command shown on the job page.")
             return redirect("ranktracker:job", job_id=job.id)
-    return render(request, "ranktracker/job_preview.html", {"title": "Run rank check", "project": project, "estimate": estimate})
+    return render(request, "ranktracker/job_preview.html", {"title": "Run rank check", "project": project, "estimate": estimate, "usage_warning": usage_warning})
 
 
 @login_required
@@ -162,11 +177,14 @@ def _dispatch_index_batch(request, batch):
 def quick_index_create(request):
     form = QuickIndexForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
+        usage_warning = _serper_usage_warning(actor=request.user, additional_requests=len(form.cleaned_data["urls"]))
         try:
             batch = queue_index_batch(actor=request.user, urls=form.cleaned_data["urls"])
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
+            if usage_warning:
+                messages.warning(request, usage_warning)
             _dispatch_index_batch(request, batch)
             return redirect("ranktracker:index_batch", batch_id=batch.id)
     return render(request, "ranktracker/index_quick.html", {"title": "Quick URL search check", "form": form})
@@ -176,6 +194,9 @@ def quick_index_create(request):
 def index_batch_create(request):
     form = IndexBatchForm(request.POST or None, actor=request.user)
     if request.method == "POST" and form.is_valid():
+        usage_warning = ""
+        if form.cleaned_data["method"] == IndexBatch.Method.SERPER:
+            usage_warning = _serper_usage_warning(actor=request.user, additional_requests=len(form.cleaned_data["cleaned_urls"]))
         try:
             if form.cleaned_data["method"] == IndexBatch.Method.SEARCH_CONSOLE:
                 batch = queue_search_console_batch(actor=request.user, project=form.cleaned_data["project"], grant=form.cleaned_data["gsc_property"], urls=form.cleaned_data["cleaned_urls"])
@@ -184,6 +205,8 @@ def index_batch_create(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
+            if usage_warning:
+                messages.warning(request, usage_warning)
             _dispatch_index_batch(request, batch)
             return redirect("ranktracker:index_batch", batch_id=batch.id)
     return render(request, "ranktracker/index_form.html", {"title": "Check URLs", "form": form})

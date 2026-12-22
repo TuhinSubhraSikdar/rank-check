@@ -131,6 +131,7 @@ nav a[aria-current="page"] { font-weight: 750; }
 .notice { background: #e0eaff; border-color: #b8cdf4; border-radius: 12px; color: var(--navy); }
 .notice.success { background: #dff3e8; border-color: #9bd3b3; }
 .notice.error { background: #fbe6e9; border-color: #e8afb8; }
+.notice.warning { background: #fff1d6; border-color: #e5b95d; }
 .badge { background: #dbe8fa; color: #164895; border-radius: 8px; padding: 5px 9px; }
 .table-wrap { border-radius: 12px; }
 th { background: var(--surface-soft); color: var(--muted); }
@@ -159,6 +160,7 @@ body[data-theme="dark"] .button.danger { background: #a93249; border-color: #a93
 body[data-theme="dark"] .notice { background: #273d60; border-color: #486da3; }
 body[data-theme="dark"] .notice.success { background: #204b3a; border-color: #3d8965; }
 body[data-theme="dark"] .notice.error { background: #562b39; border-color: #a85c70; }
+body[data-theme="dark"] .notice.warning { background: #513d1c; border-color: #ae843a; }
 body[data-theme="dark"] .badge { background: #284979; color: #d8e7ff; }
 @media (max-width: 720px) {
   .sidebar { border-width: 0 0 1px; box-shadow: 0 4px 12px #cbd4df; }

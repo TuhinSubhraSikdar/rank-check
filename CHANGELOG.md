@@ -2,6 +2,9 @@
 
 ## 0.1.0 — 2026-11-24 (in development)
 
+- Changed the monthly Serper account request number to a usage warning; rank
+  jobs and Serper URL batches can queue above it. Kept usage accounting and
+  provider-credit notices.
 - Established architecture, phased roadmap and documentation.
 - Added Django foundation, custom user, authentication and responsive layout.
 - Added tenant-scoped project CRUD and archive workflow with normalized domains.

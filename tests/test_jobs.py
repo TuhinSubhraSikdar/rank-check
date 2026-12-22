@@ -41,6 +41,24 @@ def test_job_confirmation_ownership_quota_and_cancel(client):
     assert not RankCheck.objects.filter(job=job, status="PENDING").exists()
 
 
+def test_rank_job_monthly_reference_warns_but_allows_queue(client):
+    owner = User.objects.create_user("owner", "owner@example.com", "safe-pass-987", monthly_request_quota=1)
+    project = Project.objects.create(owner=owner, name="Site", website_url="https://example.com", root_domain="example.com")
+    country = Country.objects.create(name="India", iso_code="IN", google_country_code="in")
+    location = Location.objects.create(owner=owner, country=country, city="Kolkata")
+    for text in ("seo one", "seo two"):
+        keyword = Keyword.objects.create(project=project, text=text)
+        KeywordLocation.objects.create(keyword=keyword, location=location)
+    client.force_login(owner)
+    preview = client.get(reverse("ranktracker:run", args=[project.id]))
+    assert b"Monthly usage warning" in preview.content
+    with patch("apps.ranktracker.views.dispatch_pending.delay"):
+        response = client.post(reverse("ranktracker:run", args=[project.id]), follow=True)
+    assert response.status_code == 200
+    assert b"Monthly usage warning" in response.content
+    assert RankCheck.objects.filter(job__project=project).count() == 2
+
+
 @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
 def test_job_confirmation_keeps_checks_pending_when_broker_unavailable(client):
     owner = User.objects.create_user("owner", "owner@example.com", "safe-pass-987")

@@ -38,7 +38,7 @@ def test_form_sorts_cleans_deduplicates_and_restricts_domain(project):
     assert "outside" in str(form.errors)
 
 
-def test_batch_quota_and_tenant_isolation(project, client):
+def test_batch_monthly_reference_warns_without_blocking_and_preserves_tenant_isolation(project, client):
     other = User.objects.create_user("bob", "bob@example.com", "password-long-enough")
     assert not IndexBatchForm(data={"project": project.pk, "urls": "https://example.com/a"}, actor=other).is_valid()
     with pytest.raises(PermissionDenied):
@@ -49,8 +49,12 @@ def test_batch_quota_and_tenant_isolation(project, client):
     project.owner.save(update_fields=("monthly_request_quota",))
     batch = queue_index_batch(actor=project.owner, project=project, urls=["https://example.com/a"])
     assert client.get(reverse("ranktracker:index_batch", args=[batch.pk])).status_code == 404
-    with pytest.raises(ValidationError, match="quota"):
-        queue_index_batch(actor=project.owner, project=project, urls=["https://example.com/b"])
+    client.force_login(project.owner)
+    with patch("apps.ranktracker.views._dispatch_index_batch"):
+        response = client.post(reverse("ranktracker:index_quick"), {"urls": "https://example.com/b"}, follow=True)
+    assert response.status_code == 200
+    assert b"Monthly usage warning" in response.content
+    assert project.owner.index_batches.count() == 2
 
 
 def test_exact_match_and_absence_are_reported_honestly(project):

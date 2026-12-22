@@ -5,6 +5,7 @@
   <h2>Search for URLs with Serper</h2>
   <p>Paste URLs below. No project or location is needed. Each unique URL sends one paid Google search request through Serper using US/English settings.</p>
   <p>The report shows each exact <code>site:</code> query and a link to repeat it on Google. An exact organic URL match is an indexing signal; promotions and other hosts (including <code>www</code> when checking a bare domain) do not count. If no exact URL appears, indexing remains unconfirmed because Google can omit indexed URLs from <code>site:</code> results.</p>
+  <p class="notice warning"><strong>Usage warning:</strong> Serper requests may exceed your account's monthly reference. They will still queue and may consume provider credits.</p>
   <form method="post">{% csrf_token %}{% include 'components/form.html' %}<button class="button" type="submit">Confirm and queue URL checks</button></form>
 </section>
 {% endblock %}

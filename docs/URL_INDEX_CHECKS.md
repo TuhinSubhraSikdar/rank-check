@@ -25,9 +25,10 @@ An explicit zero-result Serper response is treated as no organic match even if
 the provider omits the organic list. Other malformed responses remain
 inconclusive.
 
-Serper checks consume one provider request per unique URL and count toward the
-user's monthly Serper quota. In development, confirmation starts a local
-background worker and the report refreshes while it runs. Production queues
+Serper checks consume one provider request per unique URL. The account's monthly
+Serper number triggers a usage warning but does not block queueing. In
+development, confirmation starts a local background worker and the report
+refreshes while it runs. Production queues
 work for Celery. Existing project-based checks still use the project's default
 location; the advanced form also permits an optional owned location for a
 standalone Serper check.
